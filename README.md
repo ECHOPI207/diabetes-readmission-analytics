@@ -1,5 +1,7 @@
 # Diabetes Readmission Analytics
 
+[![CI](https://github.com/ECHOPI207/diabetes-readmission-analytics/actions/workflows/ci.yml/badge.svg)](https://github.com/ECHOPI207/diabetes-readmission-analytics/actions/workflows/ci.yml)
+
 What drives readmission? Adjusted odds ratios turned into a two-field follow-up list a ward can actually use.
 
 ## What it does
