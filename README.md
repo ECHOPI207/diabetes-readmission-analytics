@@ -31,3 +31,7 @@ python build_dashboard.py      # static dashboard (dashboard.html)
 
 **Author:** Mohamed Mostafa Mohamed — Health & Biomedical Informatics
 **Portfolio:** https://echopi207.github.io/biomedical-informatics-portfolio/
+
+## Shared cohort layer
+
+`src/cleaning.py`, `src/config.py`, `src/data_quality.py` and `src/download_data.py` are intentionally identical to the companion prediction repository: both projects analyse the same audited 99,340-encounter cohort. Everything analytical differs — this repository contains descriptive and adjusted statistics only (`src/statistics_tests.py`); prediction modelling and the fairness audit live in [readmission-prediction-audit](https://github.com/ECHOPI207/readmission-prediction-audit).
