@@ -1,4 +1,6 @@
-"""One-command pipeline: audit -> clean -> statistics -> models -> figures.
+"""One-command analytics pipeline: audit -> clean -> statistics -> figures.
+
+Prediction modelling lives in the companion repository (readmission-prediction-audit); this repository is statistics only.
 
 Usage (from the project folder):  python src/run_all.py
 All numbers quoted in the README come from files this script writes to reports/.
@@ -13,7 +15,6 @@ import pandas as pd
 import cleaning
 import data_quality
 import figures
-import modeling
 import statistics_tests as stats
 from config import CLEAN_FILE, PROCESSED_DIR, RAW_FILE, REPORTS_DIR, TABLES_DIR, TARGET
 
@@ -71,43 +72,11 @@ def describe(clean: pd.DataFrame, summary: dict) -> None:
                          title, xlabel, fname)
 
 
-def model(clean: pd.DataFrame, summary: dict) -> None:
-    """Train, evaluate, explain and plot both models on held-out patients."""
-    train, test = modeling.split_by_patient(clean)
-    assert set(train["patient_nbr"]).isdisjoint(test["patient_nbr"]), "patient leakage"
-    y_test = test[TARGET].to_numpy()
-    summary.update({"train_encounters": len(train), "test_encounters": len(test),
-                    "train_patients": int(train["patient_nbr"].nunique()),
-                    "test_patients": int(test["patient_nbr"].nunique()),
-                    "test_prevalence_pct": round(100 * y_test.mean(), 2),
-                    "accuracy_if_predict_all_no_pct": round(100 * (1 - y_test.mean()), 2)})
-
-    rows, preds = [], {}
-    for name, pipe in modeling.build_models().items():
-        threshold = modeling.capacity_threshold(pipe, train)
-        pipe.fit(train[modeling.FEATURES], train[TARGET])
-        p = pipe.predict_proba(test[modeling.FEATURES])[:, 1]
-        preds[name] = p
-        metrics = modeling.point_metrics(y_test, p, threshold)
-        metrics.update(modeling.bootstrap_ci(y_test, p, test["patient_nbr"].to_numpy()))
-        rows.append({"model": name, **metrics})
-        if name == "Logistic regression":
-            save(modeling.logistic_coefficients(pipe), "04_logreg_top_coefficients.csv")
-        save(modeling.permutation_table(pipe, test),
-             f"04_permutation_importance_{name.split()[0].lower()}.csv")
-
-    metrics_table = pd.DataFrame(rows)
-    save(metrics_table.round(4), "04_model_metrics.csv")
-    summary["models"] = json.loads(metrics_table.round(4).to_json(orient="records"))
-    figures.roc_pr_curves(y_test, preds, y_test.mean())
-    figures.calibration_plot(y_test, preds)
-
 
 def main() -> None:
     """Run every stage and write reports/results.json."""
     clean, summary = audit_and_clean()
     describe(clean, summary)
-    model(clean, summary)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
     (REPORTS_DIR / "results.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))

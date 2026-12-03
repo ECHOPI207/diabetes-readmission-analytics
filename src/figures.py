@@ -58,36 +58,3 @@ def rate_bar(rates: pd.DataFrame, overall_pct: float, title: str, xlabel: str, n
     _save(fig, name)
 
 
-def roc_pr_curves(y: np.ndarray, preds: dict[str, np.ndarray], prevalence: float) -> None:
-    """Side-by-side ROC and precision-recall curves for both models."""
-    fig, (ax_roc, ax_pr) = plt.subplots(1, 2, figsize=(10, 4.2))
-    for label, p in preds.items():
-        fpr, tpr, _ = roc_curve(y, p)
-        prec, rec, _ = precision_recall_curve(y, p)
-        ax_roc.plot(fpr, tpr, color=MODEL_COLORS[label], linewidth=2, label=label)
-        ax_pr.plot(rec, prec, color=MODEL_COLORS[label], linewidth=2, label=label)
-    ax_roc.plot([0, 1], [0, 1], color=COLOR_MUTED, linestyle="--", linewidth=1, label="Chance")
-    ax_pr.axhline(prevalence, color=COLOR_MUTED, linestyle="--", linewidth=1,
-                  label=f"Chance (prevalence {prevalence:.1%})")
-    _style(ax_roc, "ROC curve (test patients)", "False positive rate", "True positive rate")
-    _style(ax_pr, "Precision–recall curve (test patients)", "Recall", "Precision")
-    for ax in (ax_roc, ax_pr):
-        ax.legend(frameon=False, fontsize=8)
-    _save(fig, "roc_pr_curves.png")
-
-
-def calibration_plot(y: np.ndarray, preds: dict[str, np.ndarray]) -> None:
-    """Reliability diagram using quantile bins."""
-    fig, ax = plt.subplots(figsize=(5.5, 4.5))
-    upper = 0
-    for label, p in preds.items():
-        frac_pos, mean_pred = calibration_curve(y, p, n_bins=CALIBRATION_BINS, strategy="quantile")
-        ax.plot(mean_pred, frac_pos, marker="o", markersize=5, linewidth=2,
-                color=MODEL_COLORS[label], label=label)
-        upper = max(upper, mean_pred.max(), frac_pos.max())
-    ax.plot([0, upper], [0, upper], color=COLOR_MUTED, linestyle="--", linewidth=1,
-            label="Perfect calibration")
-    _style(ax, "Calibration (deciles of predicted risk)", "Mean predicted risk",
-           "Observed readmission rate")
-    ax.legend(frameon=False, fontsize=8)
-    _save(fig, "calibration.png")
